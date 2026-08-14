@@ -17,9 +17,7 @@ window.addEventListener("load", () => {
     }
 
     setTimeout(() => {
-
         loadingScreen.classList.add("hide");
-
     }, 800);
 
 });
@@ -27,7 +25,6 @@ window.addEventListener("load", () => {
 
 /* =====================================================
    MUSIC
-   Starts on first user interaction / scroll
 ===================================================== */
 
 const music =
@@ -40,18 +37,26 @@ const musicStatus =
     document.getElementById("musicStatus");
 
 let musicPlaying = false;
-
 let musicStarted = false;
 
 
 /* -----------------------------------------------------
-   Start Music
+   START MUSIC
 ----------------------------------------------------- */
 
 async function startMusic() {
 
-    if (!music || musicStarted) {
-        return;
+    if (!music) {
+        return false;
+    }
+
+    /*
+     * Don't call play() repeatedly once music
+     * has already successfully started.
+     */
+
+    if (musicStarted && !music.paused) {
+        return true;
     }
 
     try {
@@ -60,9 +65,8 @@ async function startMusic() {
 
         await music.play();
 
-        musicPlaying = true;
-
         musicStarted = true;
+        musicPlaying = true;
 
 
         if (musicButton) {
@@ -83,20 +87,82 @@ async function startMusic() {
 
 
         console.log(
-            "🎵 Music started"
+            "🎵 Music started successfully"
         );
+
+        return true;
 
     } catch (error) {
 
         /*
-         * Browser blocked autoplay.
-         * This can happen on mobile.
-         *
-         * The next touch/click will try again.
+         * This is expected when Chrome/Safari
+         * blocks autoplay.
          */
 
         console.log(
-            "🎵 Browser blocked autoplay. Waiting for interaction."
+            "🎵 Browser blocked autoplay:",
+            error.name
+        );
+
+        return false;
+
+    }
+
+}
+
+
+/* =====================================================
+   MUSIC - SCROLL ATTEMPT
+===================================================== */
+
+window.addEventListener(
+    "scroll",
+    () => {
+
+        startMusic();
+
+    },
+    {
+        passive: true
+    }
+);
+
+
+/* =====================================================
+   MUSIC - FIRST REAL USER INTERACTION
+===================================================== */
+
+/*
+ * Mobile browsers usually allow audio after a
+ * real touch/click interaction.
+ *
+ * Therefore:
+ *
+ * Scroll  -> attempt
+ * Touch   -> reliable fallback
+ * Click   -> reliable fallback
+ */
+
+async function handleUserInteraction() {
+
+    const started =
+        await startMusic();
+
+    if (started) {
+
+        document.removeEventListener(
+            "click",
+            handleUserInteraction
+        );
+
+        document.removeEventListener(
+            "touchstart",
+            handleUserInteraction
+        );
+
+        document.removeEventListener(
+            "pointerdown",
+            handleUserInteraction
         );
 
     }
@@ -104,74 +170,47 @@ async function startMusic() {
 }
 
 
-/* -----------------------------------------------------
-   Start music when user scrolls
------------------------------------------------------ */
-
-function handleScrollForMusic() {
-
-    startMusic();
-
-}
-
-
-/*
- * Desktop
- */
-
-window.addEventListener(
-    "scroll",
-    handleScrollForMusic,
+document.addEventListener(
+    "click",
+    handleUserInteraction,
     {
         passive: true
     }
 );
 
 
-/*
- * Mobile
- */
-
-window.addEventListener(
+document.addEventListener(
     "touchstart",
-    startMusic,
+    handleUserInteraction,
     {
         passive: true
     }
 );
 
 
-window.addEventListener(
-    "touchmove",
-    startMusic,
-    {
-        passive: true
-    }
-);
-
-
-/*
- * Mouse interaction fallback
- */
-
-window.addEventListener(
+document.addEventListener(
     "pointerdown",
-    startMusic,
+    handleUserInteraction,
     {
         passive: true
     }
 );
 
 
-/* -----------------------------------------------------
-   Music button
------------------------------------------------------ */
+/* =====================================================
+   MUSIC BUTTON
+===================================================== */
 
 if (musicButton) {
 
     musicButton.addEventListener(
         "click",
         async (event) => {
+
+            /*
+             * Prevent document-level interaction
+             * from doing another toggle.
+             */
 
             event.stopPropagation();
 
@@ -181,6 +220,10 @@ if (musicButton) {
             }
 
 
+            /* -------------------------------
+               PLAY
+            ------------------------------- */
+
             if (!musicPlaying) {
 
                 try {
@@ -189,9 +232,8 @@ if (musicButton) {
 
                     await music.play();
 
-                    musicPlaying = true;
-
                     musicStarted = true;
+                    musicPlaying = true;
 
 
                     musicButton.classList.add(
@@ -223,7 +265,13 @@ if (musicButton) {
 
                 }
 
-            } else {
+            }
+
+            /* -------------------------------
+               PAUSE
+            ------------------------------- */
+
+            else {
 
                 music.pause();
 
@@ -250,9 +298,9 @@ if (musicButton) {
 }
 
 
-/* -----------------------------------------------------
-   Music state synchronization
------------------------------------------------------ */
+/* =====================================================
+   MUSIC STATE
+===================================================== */
 
 if (music) {
 
@@ -315,7 +363,7 @@ if (music) {
         () => {
 
             console.error(
-                "Could not load music/song.mp3"
+                "❌ Could not load music/song.mp3"
             );
 
 
@@ -358,7 +406,7 @@ const closeEnvelope =
 
 
 /* -----------------------------------------------------
-   Open letter popup
+   OPEN LETTER
 ----------------------------------------------------- */
 
 if (
@@ -381,7 +429,7 @@ if (
 
 
 /* -----------------------------------------------------
-   Open / close envelope
+   ENVELOPE CLICK
 ----------------------------------------------------- */
 
 if (envelope) {
@@ -411,7 +459,7 @@ if (envelope) {
 
 
 /* -----------------------------------------------------
-   Close envelope
+   CLOSE LETTER
 ----------------------------------------------------- */
 
 if (
@@ -443,7 +491,7 @@ if (
 
 
 /* -----------------------------------------------------
-   Click outside envelope
+   CLICK OUTSIDE LETTER
 ----------------------------------------------------- */
 
 if (letterOverlay) {
@@ -504,7 +552,7 @@ const okayButton =
 
 
 /* -----------------------------------------------------
-   Open surprise
+   OPEN SURPRISE
 ----------------------------------------------------- */
 
 if (
@@ -537,7 +585,7 @@ if (
 
 
 /* -----------------------------------------------------
-   Close surprise
+   CLOSE SURPRISE
 ----------------------------------------------------- */
 
 if (
@@ -560,7 +608,7 @@ if (
 
 
 /* -----------------------------------------------------
-   Okay button
+   OKAY BUTTON
 ----------------------------------------------------- */
 
 if (
@@ -583,7 +631,7 @@ if (
 
 
 /* -----------------------------------------------------
-   Click outside modal
+   CLICK OUTSIDE SURPRISE
 ----------------------------------------------------- */
 
 if (surpriseModal) {
@@ -670,6 +718,10 @@ function resizeCanvas() {
     canvas.style.height =
         canvasHeight + "px";
 
+
+    /*
+     * Reset transform correctly.
+     */
 
     ctx.setTransform(
         ratio,
@@ -833,6 +885,10 @@ class Heart {
             this.size;
 
 
+        /*
+         * Heart shape
+         */
+
         ctx.moveTo(
             0,
             s * 0.35
@@ -930,6 +986,10 @@ function animateHearts() {
         particle.draw();
 
 
+        /*
+         * Remove exploded hearts.
+         */
+
         if (
             particle.explosion &&
             particle.life <= 0
@@ -944,6 +1004,10 @@ function animateHearts() {
 
         }
 
+
+        /*
+         * Respawn normal floating hearts.
+         */
 
         if (
             !particle.explosion &&
@@ -1028,7 +1092,7 @@ function createHeartExplosion(
 
 
 /* =====================================================
-   CLICK → SMALL HEART BURST
+   CLICK ANYWHERE → SMALL HEART BURST
 ===================================================== */
 
 document.addEventListener(
@@ -1070,6 +1134,10 @@ document.addEventListener(
         const now =
             Date.now();
 
+
+        /*
+         * Prevent too many DOM elements.
+         */
 
         if (
             now - lastSparkle <
@@ -1224,7 +1292,7 @@ images.forEach(
             () => {
 
                 console.error(
-                    "Failed to load image:",
+                    "❌ Failed to load image:",
                     image.src
                 );
 
